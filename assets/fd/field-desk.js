@@ -334,6 +334,7 @@
     var sessions = Math.min(7, base + (season === "blowing" ? 2 : 0));
     var m = Number(minutes) || 20;
     var brush = coat === "long" ? "Slicker + metal comb, line by line" : coat === "show" ? "Pin brush + comb through feathers" : "Undercoat rake + slicker";
+    var blowExtra = season === "blowing" && coat !== "field" ? " + undercoat rake" : "";
     var days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     var order = [0, 1, 3, 5, 6, 2, 4];
     var brushDays = order.slice(0, sessions);
@@ -341,7 +342,7 @@
     for (var i = 0; i < 7; i++) {
       var day = days[i];
       if (brushDays.indexOf(i) >= 0) {
-        tasks.push([day, brush + (season === "blowing" ? " + undercoat rake" : ""), m]);
+        tasks.push([day, brush + blowExtra, m]);
       } else if (i === 2) {
         tasks.push([day, "Feet, feathers and sanitary check", Math.min(10, m)]);
       } else if (i === 4) {
@@ -358,6 +359,7 @@
       : coat === "show"
       ? "Pin brush, metal comb, trimming scissors, ear cleaner"
       : "Undercoat rake, slicker brush, metal comb, rubber curry";
+    if (season === "blowing" && tools.indexOf("Undercoat rake") < 0) tools += ", undercoat rake";
     var knots = "Behind the ears, armpits, tail base and britches.";
     return { tasks: tasks, total: total, tools: tools, knots: knots, sessions: brushDays.length };
   }
@@ -419,14 +421,11 @@
           window.print();
         }
       } else if (action === "copy") {
-        if (!last) {
-          var v0 = read();
-          renderPlan(out, planFor(v0.coat, v0.season, v0.minutes));
-          last = v0;
-          try { localStorage.setItem("gfd-coat-v1", JSON.stringify(v0)); } catch (e) {}
-        }
-        var v = last || read();
+        var v = read();
         var p = planFor(v.coat, v.season, v.minutes);
+        renderPlan(out, p);
+        last = v;
+        try { localStorage.setItem("gfd-coat-v1", JSON.stringify(v)); } catch (e) {}
         var txt = "Coat routine (" + v.coat + ", " + v.season + ")\n" +
           p.tasks.map(function (t) { return t[0] + ": " + t[1] + " (" + t[2] + " min)"; }).join("\n") +
           "\nTools: " + p.tools + "\nCheck: " + p.knots;
@@ -550,7 +549,7 @@
   function perf() {
     try {
       var nav = performance.getEntriesByType("navigation")[0] || {};
-      var payload = { load_ms: Math.round(nav.loadEventEnd || 0), dom_ms: Math.round(nav.domContentLoadedEventEnd || 0), transfer_kb: Math.round(((nav.transferSize || 0) / 1024) * 10) / 10 };
+      var payload = { load_ms: 0, dom_ms: Math.round(nav.domContentLoadedEventEnd || 0), transfer_kb: Math.round(((nav.transferSize || 0) / 1024) * 10) / 10 };
       var lcp = 0;
       var sent = false;
       if ("PerformanceObserver" in window) {
@@ -566,6 +565,10 @@
       setTimeout(function () {
         if (sent) return;
         sent = true;
+        var n2 = performance.getEntriesByType("navigation")[0] || {};
+        payload.load_ms = Math.round(n2.loadEventEnd || 0);
+        payload.dom_ms = Math.round(n2.domContentLoadedEventEnd || payload.dom_ms || 0);
+        payload.transfer_kb = Math.round(((n2.transferSize || payload.transfer_kb * 1024 || 0) / 1024) * 10) / 10;
         payload.lcp_ms = lcp;
         payload.metric = lcp ? "lcp" : "navigation";
         track("page_performance", payload);
