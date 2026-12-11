@@ -345,7 +345,7 @@
       } else if (i === 2) {
         tasks.push([day, "Feet, feathers and sanitary check", Math.min(10, m)]);
       } else if (i === 4) {
-        tasks.push([day, season === "blowing" ? "5-minute coat check, no bath" : "Bath only if due (every 3–4 weeks)", Math.min(15, m)]);
+        tasks.push([day, season === "blowing" ? "5-minute coat check, no bath" : "Bath only if due (every 3–4 weeks)", season === "blowing" ? 5 : Math.min(15, m)]);
       } else if (i === 6) {
         tasks.push([day, "Full comb, ears and tail base", Math.min(15, m)]);
       } else {
@@ -411,7 +411,7 @@
         var planBox = box.querySelector(".gd-tool-out");
         var w = window.open("", "_blank");
         if (w && planBox) {
-          w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Coat routine</title><style>body{font:16px/1.6 Georgia,serif;margin:32px;color:#1B211C}h4{font:600 20px Georgia,serif;margin:0 0 14px}div{display:flex;gap:12px;border-bottom:1px solid #CFD2C4;padding:7px 0}b{width:44px;color:#5E675F}p{font-size:13px;color:#5E675F;margin-top:16px}</style></head><body>" + planBox.innerHTML + "</body></html>");
+          w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Coat routine</title><style>body{font:16px/1.6 Georgia,serif;margin:32px;color:#1B211C}h4{font:600 20px Georgia,serif;margin:0 0 14px}.gd-plan{display:block}.gd-plan div{display:flex;gap:12px;border-bottom:1px solid #CFD2C4;padding:7px 0}.gd-plan b{width:44px;color:#5E675F}.gd-plan span{flex:1}.gd-plan em{white-space:nowrap}p{font-size:13px;color:#5E675F;margin-top:16px}</style></head><body>" + planBox.innerHTML + "</body></html>");
           w.document.close();
           w.focus();
           w.print();
@@ -419,7 +419,12 @@
           window.print();
         }
       } else if (action === "copy") {
-        if (!last) build("copy");
+        if (!last) {
+          var v0 = read();
+          renderPlan(out, planFor(v0.coat, v0.season, v0.minutes));
+          last = v0;
+          try { localStorage.setItem("gfd-coat-v1", JSON.stringify(v0)); } catch (e) {}
+        }
         var v = last || read();
         var p = planFor(v.coat, v.season, v.minutes);
         var txt = "Coat routine (" + v.coat + ", " + v.season + ")\n" +
