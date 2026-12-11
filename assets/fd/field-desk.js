@@ -576,4 +576,17 @@
     } catch (e) {}
   }
   window.addEventListener("load", perf, { once: true });
+
+  /* active time on page, once */
+  var started = Date.now();
+  var timeSent = false;
+  function sendTime() {
+    if (timeSent) return;
+    timeSent = true;
+    track("time_on_page", { seconds: Math.round((Date.now() - started) / 1000) });
+  }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) sendTime();
+  });
+  window.addEventListener("pagehide", sendTime);
 })();
