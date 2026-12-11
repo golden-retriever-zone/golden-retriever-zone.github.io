@@ -335,10 +335,12 @@
     var m = Number(minutes) || 20;
     var brush = coat === "long" ? "Slicker + metal comb, line by line" : coat === "show" ? "Pin brush + comb through feathers" : "Undercoat rake + slicker";
     var days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    var order = [0, 1, 3, 5, 6, 2, 4];
+    var brushDays = order.slice(0, sessions);
     var tasks = [];
     for (var i = 0; i < 7; i++) {
       var day = days[i];
-      if (i === 0 || i === 3 || i === 5 || (sessions >= 7)) {
+      if (brushDays.indexOf(i) >= 0) {
         tasks.push([day, brush + (season === "blowing" ? " + undercoat rake" : ""), m]);
       } else if (i === 2) {
         tasks.push([day, "Feet, feathers and sanitary check", Math.min(10, m)]);
@@ -357,7 +359,7 @@
       ? "Pin brush, metal comb, trimming scissors, ear cleaner"
       : "Undercoat rake, slicker brush, metal comb, rubber curry";
     var knots = "Behind the ears, armpits, tail base and britches.";
-    return { tasks: tasks, total: total, tools: tools, knots: knots, sessions: sessions };
+    return { tasks: tasks, total: total, tools: tools, knots: knots, sessions: brushDays.length };
   }
 
   function renderPlan(out, p) {
@@ -406,7 +408,16 @@
       if (action === "build") build("build");
       else if (action === "print") {
         build("print");
-        window.print();
+        var planBox = box.querySelector(".gd-tool-out");
+        var w = window.open("", "_blank");
+        if (w && planBox) {
+          w.document.write("<!doctype html><html><head><meta charset='utf-8'><title>Coat routine</title><style>body{font:16px/1.6 Georgia,serif;margin:32px;color:#1B211C}h4{font:600 20px Georgia,serif;margin:0 0 14px}div{display:flex;gap:12px;border-bottom:1px solid #CFD2C4;padding:7px 0}b{width:44px;color:#5E675F}p{font-size:13px;color:#5E675F;margin-top:16px}</style></head><body>" + planBox.innerHTML + "</body></html>");
+          w.document.close();
+          w.focus();
+          w.print();
+        } else {
+          window.print();
+        }
       } else if (action === "copy") {
         if (!last) build("copy");
         var v = last || read();
@@ -414,11 +425,26 @@
         var txt = "Coat routine (" + v.coat + ", " + v.season + ")\n" +
           p.tasks.map(function (t) { return t[0] + ": " + t[1] + " (" + t[2] + " min)"; }).join("\n") +
           "\nTools: " + p.tools + "\nCheck: " + p.knots;
-        try {
-          navigator.clipboard.writeText(txt);
+        function ok() {
           b.textContent = "Copied";
           setTimeout(function () { b.textContent = "Copy as text"; }, 1600);
-        } catch (err) {}
+        }
+        function fail() {
+          var ta = document.createElement("textarea");
+          ta.value = txt;
+          ta.setAttribute("readonly", "readonly");
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          var copied = false;
+          try { copied = document.execCommand("copy"); } catch (err) {}
+          document.body.removeChild(ta);
+          b.textContent = copied ? "Copied" : "Select the plan above";
+          setTimeout(function () { b.textContent = "Copy as text"; }, 2200);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(fail);
+        else fail();
         track("calculator_completed", { tool: "coat-routine", action: "copy", coat: v.coat, season: v.season, minutes: Number(v.minutes), total_minutes: p.total });
       }
     });
@@ -504,6 +530,14 @@
     }
   }
 
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest(".gd-menu a[href^='#']");
+    if (a) {
+      var d = a.closest("details");
+      if (d) d.removeAttribute("open");
+    }
+  });
+
   /* observe static components */
   document.querySelectorAll("[data-gd-component]").forEach(observeComponent);
 
@@ -512,18 +546,25 @@
     try {
       var nav = performance.getEntriesByType("navigation")[0] || {};
       var payload = { load_ms: Math.round(nav.loadEventEnd || 0), dom_ms: Math.round(nav.domContentLoadedEventEnd || 0), transfer_kb: Math.round(((nav.transferSize || 0) / 1024) * 10) / 10 };
+      var lcp = 0;
+      var sent = false;
       if ("PerformanceObserver" in window) {
         try {
           var po = new PerformanceObserver(function (list) {
-            var last = list.getEntries()[list.getEntries().length - 1];
-            track("page_performance", Object.assign(payload, { lcp_ms: Math.round(last.startTime), metric: "lcp" }));
-            po.disconnect();
+            var entries = list.getEntries();
+            if (entries.length) lcp = Math.round(entries[entries.length - 1].startTime);
           });
           po.observe({ type: "largest-contentful-paint", buffered: true });
-          setTimeout(function () { try { po.disconnect(); } catch (e) {} }, 6000);
+          setTimeout(function () { try { po.disconnect(); } catch (e) {} }, 3000);
         } catch (e) {}
       }
-      setTimeout(function () { track("page_performance", payload); }, 2500);
+      setTimeout(function () {
+        if (sent) return;
+        sent = true;
+        payload.lcp_ms = lcp;
+        payload.metric = lcp ? "lcp" : "navigation";
+        track("page_performance", payload);
+      }, 2500);
     } catch (e) {}
   }
   window.addEventListener("load", perf, { once: true });

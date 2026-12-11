@@ -5,6 +5,7 @@
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url(/assets/fd/plexmono-500.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:600;font-display:swap;src:url(/assets/fd/plexmono-600.woff2) format("woff2")}
 
+html{scroll-padding-top:78px}
 body.gd{
 --gzs-paper:#ECEDE3;--gzs-card:#F7F7F0;--gzs-honey:#A67C2E;--gzs-pale:#E4E7DA;--gzs-kraft:#E1E4D7;
 --gzs-ink:#1B211C;--gzs-muted:#5E675F;--gzs-cocoa:#33503B;--gzs-amber:#8A5A20;--gzs-tape:#A67C2E;
@@ -19,6 +20,8 @@ body.gd .gzs-foot-name,body.gd .gzs-notes li::before{font-family:"Fraunces",Geor
 body.gd .gzs-shell{max-width:1280px;padding-left:32px;padding-right:32px}
 body.gd .gzs-edge{display:none}
 body.gd .gzs-skip{background:#F7F7F0;color:#1B211C;border-color:#33503B;font-family:"Archivo",sans-serif}
+body.gd .gzs-skip:focus{z-index:95}
+body.gd [id]{scroll-margin-top:78px}
 
 /* header */
 .gd-progress{position:fixed;left:0;top:0;z-index:80;height:3px;width:100%;background:transparent;pointer-events:none}
